@@ -1,4 +1,4 @@
-import('./pet-world.js?v=manor-hints').catch(error=>{
+import('./pet-world.js?v=manor-carry').catch(error=>{
   console.error('庭院加载失败',error);
   const loading=document.querySelector('#loading');
   loading.hidden=false;

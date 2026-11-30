@@ -3,10 +3,10 @@ import * as T from '../vendor/three/package/build/three.module.js';
 import {createPetRoom} from './pet-room.js?v=reference16';
 import {createSoftBody} from './pet-softbody.js?v=reference16';
 import {createNavigator,GardenWalker} from './pet-navigation.mjs?v=reference16';
-import {ElasticPull,Temper,BallFlight,throwVelocity} from './pet-dynamics.mjs?v=reference16';
+import {ElasticPull,Temper,BallFlight} from './pet-dynamics.mjs?v=carry1';
 import {JellyMotion} from './pet-jelly.mjs?v=reference16';
 
-export function createPetExperience({renderer,scene,camera,pet,door,land,hits,target,height,walkable,perform,status,reduced,onHurt,petState,onRoomChoice,assetKit}){
+export function createPetExperience({renderer,scene,camera,pet,door,land,hits,target,height,walkable,perform,status,reduced,onHurt,petState,onRoomChoice,assetKit,carry}){
   const jelly=new JellyMotion();
   const walker=new GardenWalker(createNavigator(walkable)),requested=new T.Vector2(Infinity,Infinity);
   let leanX=0,leanZ=0,kickAge=1,kickStrength=0;
@@ -55,6 +55,9 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   let lastRenderEmotion='calm',disposed=false,impactSpeed=0;
   const now=()=>performance.now()/1000;
   let idleUntil=now()+8,wandering=false;const roomPosition=new T.Vector3(4.34,.025,4.24),roomTarget=roomPosition.clone();
+  const heroCarry=carry.register({root:pet,label:'小球',hero:true,flight,radius:.46,bodyHeight:.84,
+    onBegin(){walker.stop([pet.position.x,pet.position.z]);requested.set(Infinity,Infinity);target.set(pet.position.x,0,pet.position.z);},
+    onLand(){target.set(pet.position.x,0,pet.position.z);walker.stop([pet.position.x,pet.position.z]);requested.set(Infinity,Infinity);},poke(){jelly.poke(.6);}});
   function activity(){lifeAction=plannedAction='';pendingRoomChoice=null;lookTarget=null;idleUntil=now()+8;if(wandering){target.set(pet.position.x,0,pet.position.z);roomTarget.copy(roomPosition);}wandering=false;}
   function setRoomState(value){
     currentPetState=value||currentPetState;room.setLivingState(currentPetState);
@@ -112,6 +115,7 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   const listeners=[];
   function listen(target,type,handler,options){target.addEventListener(type,handler,options);listeners.push(()=>target.removeEventListener(type,handler,options));}
   function setMode(next){
+    if(gesture?.grip)return;
     jelly.reset();
     actorPrevious=null;cameraKeys.clear();
     walker.stop();requested.set(Infinity,Infinity);leanX=leanZ=0;pop.visible=false;popAge=1;activity();roomPosition.set(4.34,.025,4.24);roomTarget.copy(roomPosition);cancel();elastic.reset();soft.reset();flight.reset();impact=impactSpeed=0;mode=next;roomZoom=roomZoomTarget=0;pet.rotation.set(0,0,0);indoorYaw=0;
@@ -156,10 +160,11 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   function cancel(){
     hideHoverHint();
     cameraKeys.clear();
+    if(gesture?.grip)return;
     kickAge=1;
     const g=gesture;gesture=null;releaseCapture(g);
     if(g?.kind==='stretch'){elastic.reset();soft.reset();}
-    if(g?.kind==='lift')flight.launch(pet.position.toArray(),[0,0,0]);
+    if(g?.actor){g.actor.release([0,0,0]);carry.feedback(null);}
   }
   function finish(cancelled=false){
     if(cancelled){cancel();return;}
@@ -168,38 +173,58 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
       const peak=elastic.release();
       if(temper.release(peak,now())){const angry=temper.tugs.length>=3;status.textContent=angry?'哼！已经被弹疼三次了，小球生气地眯起了眼睛。':'哎哟！拉得有点长，松手弹疼了。';onHurt(angry);}
       else {temper.soothe(now());perform('pet');if(peak<.15)jelly.poke(.65);}
+    } else if(g.kind==='pending-lift'){
+      g.actor.held=false;
+      if(g.airborne)g.actor.release([0,0,0]);else g.actor.onLand();
+      if(g.actor===heroCarry){temper.soothe(now());jelly.poke(.65);perform('pet');}else g.activate?.();
     } else if(g.kind==='lift'){
-      const velocity=throwVelocity(g.samples,now());flight.launch(pet.position.toArray(),velocity);target.set(pet.position.x,0,pet.position.z);
-      status.textContent=Math.hypot(...velocity)>1?'小球被抛了出去，落地后会弹几下。':'轻轻松手，小球落回草地。';
+      const velocity=carry.velocity(g,now());g.actor.release(velocity);
+      status.textContent=Math.hypot(...velocity)>1?`${g.actor.label}被轻轻抛了出去，落地后弹了弹。`:`轻轻松手，${g.actor.label}落回草地。`;
     }
+    carry.feedback(null);
   }
-  function record(g){const time=now();g.samples.push({time,position:pet.position.toArray()});g.samples=g.samples.filter(s=>time-s.time<=.16);}
+  function record(g){const time=now();g.samples.push({time,position:(g.actor?.root||pet).position.toArray()});g.samples=g.samples.filter(s=>time-s.time<=.16);}
+  function syncGrip(){
+    const g=gesture;if(g?.kind!=='lift'||!g.grip)return;
+    if(g.lastPointer){readRay(g.lastPointer);carry.follow(g.actor,g.grip,ray.ray);}
+    carry.placeGrip(g.actor,g.grip);
+  }
   function dragTo(e){
     const g=gesture;if(!g||g.id!==e.pointerId)return;
-    if(g.kind==='lift'&&!g.moved){
-      if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<=7)return;
-      g.moved=true;
+    if(g.grip){
+      if(!(e.buttons&1)){finish();return;}
+      g.lastPointer={pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,buttons:e.buttons};
     }
-    if(g.kind==='stretch'||g.kind==='lift'){
+    if(g.kind==='pending-lift'){
+      if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<=6)return;
+      g.kind='lift';g.samples=[];record(g);canvas.style.cursor='grabbing';
+      status.textContent=`提起${g.actor.label}啦，轻轻拖动，松手放下，也可以甩一甩。`;
+    }
+    if(g.kind==='lift'){
+      readRay(e);
+      if(!carry.follow(g.actor,g.grip,ray.ray))return;
+      if(!reduced.matches)g.actor.root.rotation.z=T.MathUtils.clamp(-(g.actor.root.position.x-g.origin.x)*.045,-.12,.12);
+      syncGrip();if(gesture!==g)return;
+      record(g);carry.feedback(g.actor);
+    }else if(g.kind==='stretch'){
       readRay(e);if(!ray.ray.intersectPlane(g.plane,planePoint))return;
-      if(g.kind==='stretch'){
-        const local=pet.worldToLocal(planePoint.clone());elastic.move(local.sub(g.anchor).toArray());
-      } else {
-        const desired=g.origin.clone().add(planePoint.clone().sub(g.start));
-        desired.x=T.MathUtils.clamp(desired.x,-10,10);desired.z=T.MathUtils.clamp(desired.z,-7,7);
-        if(!walkable(desired.x,desired.z)){desired.x=pet.position.x;desired.z=pet.position.z;}
-        desired.y=T.MathUtils.clamp(desired.y,height(desired.x,desired.z)+.12,7);
-        pet.position.copy(desired);record(g);
-      }
+      const local=pet.worldToLocal(planePoint.clone());elastic.move(local.sub(g.anchor).toArray());
     } else if(g.kind==='orbit'&&Math.hypot(e.clientX-g.x,e.clientY-g.y)>7){
       if(mode==='room')indoorYaw=g.yaw+(e.clientX-g.x)*.008;else {yaw=g.yaw+(e.clientX-g.x)*.004;if(g.button===1)elevation=T.MathUtils.clamp(g.elevation+(e.clientY-g.y)*.004,Math.PI/9,Math.PI*7/18);}
     }
   }
   listen(canvas,'pointerdown',e=>{
+    if(gesture?.grip&&e.button===0&&e.isPrimary!==false){
+      gesture.id=e.pointerId;canvas.setPointerCapture(e.pointerId);dragTo(e);return;
+    }
     if(gesture||e.isPrimary===false||![0,1,2].includes(e.button))return;
     hideHoverHint();e.preventDefault();canvas.focus({preventScroll:true});
     const hit=pick(e);const g={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,elevation,yaw:mode==='room'?indoorYaw:yaw};
-    if(e.button===0&&hit?.object.userData.role){
+    const carryActor=mode==='garden'?(hit?.object.userData.role?heroCarry:hit?.object.userData.carryActor?.(hit)):null;
+    if(e.button===0&&carryActor){
+      g.actor=carryActor;g.airborne=carryActor.flight.active;carryActor.begin();
+      cameraKeys.clear();g.grip=carry.grip(carryActor,hit,camera);g.origin=carryActor.root.position.clone();g.kind='pending-lift';g.activate=()=>hit.object.userData.activate?.(hit);
+    }else if(e.button===0&&hit?.object.userData.role){
       kickAge=1;flight.reset();target.set(pet.position.x,0,pet.position.z);
       const local=pet.worldToLocal(hit.point.clone());g.anchor=local;g.start=hit.point.clone();g.plane=makePlane(hit.point);g.origin=pet.position.clone();
       if(mode==='room'){soft.begin(local,hit.object.userData.role);elastic.begin();g.kind='stretch';}
@@ -210,17 +235,19 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
     gesture=g;canvas.setPointerCapture(e.pointerId);
   });
   listen(canvas,'pointermove',e=>{
-    if(gesture){dragTo(e);return;}
+    if(gesture)return;
     if(mode==='garden'&&e.pointerType==='mouse')showHoverHint(e);
   });
   listen(canvas,'pointerleave',()=>{if(!gesture)hideHoverHint();});
   listen(window,'blur',hideHoverHint);
-  listen(canvas,'pointerup',e=>{
+  listen(window,'pointermove',e=>{if(gesture)dragTo(e);});
+  listen(window,'pointerup',e=>{
     const g=gesture;if(!g||g.id!==e.pointerId)return;
-    if(g.kind==='lift'&&!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<=7){
-      gesture=null;releaseCapture(g);perform('pet');return;
-    }
-    if(g.kind==='stretch'||g.kind==='lift'){dragTo(e);finish();return;}
+    if(g.grip&&(e.buttons&1))return;
+    // pointerup itself is the release; use the last held pointer state to
+    // sample its final position before finish() computes the throw velocity.
+    if(g.grip){dragTo({...g.lastPointer,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,buttons:1});finish();return;}
+    if(g.kind==='stretch'||g.kind==='lift'||g.kind==='pending-lift'){dragTo(e);finish();return;}
     gesture=null;releaseCapture(g);
     if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>7)return;
     if(g.kind==='click')g.activate();
@@ -234,24 +261,26 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   function changeRoomZoom(delta){if(gesture)return;const wasClose=roomZoomTarget>0;roomZoomTarget=T.MathUtils.clamp(roomZoomTarget+delta,0,1);if(!wasClose&&roomZoomTarget>0)indoorYaw=0;status.textContent=roomZoomTarget>0?'继续拉近可正面捏脸，向下滚动回到小屋全景。':'小屋全景。向上滚动拉近小球。';}
   listen(canvas,'wheel',e=>{e.preventDefault();if(gesture)return;if(mode==='garden')zoom=T.MathUtils.clamp(zoom+e.deltaY*.0005,.8,1.35);else changeRoomZoom(-e.deltaY*.0015);},{passive:false});
   function keyboardGrab(){
+    if(gesture?.grip)return;
     if(gesture){finish();return;}kickAge=1;flight.reset();
     if(mode==='room'){const point=new T.Vector3(0,1.35,1.3);soft.begin(point,'body');elastic.begin();gesture={kind:'stretch',keyboard:true};}
-    else{pet.position.y=Math.max(pet.position.y,height(pet.position.x,pet.position.z)+1.2);gesture={kind:'lift',keyboard:true,samples:[]};record(gesture);}
+    else{heroCarry.begin();carry.move(heroCarry,pet.position.clone().setY(Math.max(pet.position.y,height(pet.position.x,pet.position.z)+1.2)));gesture={kind:'lift',actor:heroCarry,keyboard:true,samples:[]};record(gesture);}
   }
   function handleKey(e){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
+    if(gesture?.grip&&['escape','e','g','home'].includes(key)){e.preventDefault();return;}
     if(key==='escape'){e.preventDefault();cancel();return;}
     if(key==='g'){e.preventDefault();if(!e.repeat)keyboardGrab();return;}
     if(e.code==='Space'){e.preventDefault();if(gesture?.keyboard)finish();else {temper.soothe(now());jelly.poke(.8);perform(mode==='room'?'pet':'play');}return;}
     if(e.key==='Home'){e.preventDefault();roomZoomTarget=0;roomPosition.set(4.34,.025,4.24);roomTarget.copy(roomPosition);cancel();elastic.reset();soft.reset();flight.reset();indoorYaw=yaw=0;zoom=1;elevation=Math.atan(.7);cameraFocus.set(0,.2,0);walker.stop([0,1]);requested.set(Infinity,Infinity);target.set(0,0,1);pet.position.set(mode==='room'?4.34:0,mode==='room'?.025:height(0,1),mode==='room'?4.24:1);return;}
-    if(mode==='garden'&&['w','a','s','d'].includes(key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();cameraKeys.add(key);return;}
+    if(mode==='garden'&&['w','a','s','d'].includes(key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!gesture?.actor)cameraKeys.add(key);return;}
     const dirs={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,1],s:[0,-1],a:[-1,0],d:[1,0]};
     const dir=dirs[e.key]||dirs[key];
     if(gesture?.keyboard){
       if(dir){e.preventDefault();if(mode==='room')elastic.move(elastic.target.map((v,i)=>v+(i===0?dir[0]*.2:i===1?dir[1]*.2:0)));
-        else{const nx=T.MathUtils.clamp(pet.position.x+dir[0]*.35,-10,10),nz=T.MathUtils.clamp(pet.position.z-dir[1]*.35,-7,7);if(walkable(nx,nz)){pet.position.x=nx;pet.position.z=nz;record(gesture);}}}
-      if(mode==='garden'&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();pet.position.y=T.MathUtils.clamp(pet.position.y+(e.key==='PageUp'?.4:-.4),height(pet.position.x,pet.position.z)+.12,7);record(gesture);}
+        else{carry.move(heroCarry,pet.position.clone().add(new T.Vector3(dir[0]*.35,0,-dir[1]*.35)));record(gesture);}}
+      if(mode==='garden'&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();carry.move(heroCarry,pet.position.clone().add(new T.Vector3(0,e.key==='PageUp'?.4:-.4,0)));record(gesture);}
       return;
     }
     if(dir){e.preventDefault();if(mode==='room')indoorYaw+=dir[0]*.2;else{flight.reset();const x=T.MathUtils.clamp(target.x+dir[0]*.6,-10,10),z=T.MathUtils.clamp(target.z-dir[1]*.6,-7,7);target.set(x,0,z);}}
@@ -259,10 +288,11 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   listen(canvas,'keydown',handleKey);
   listen(canvas,'keyup',e=>cameraKeys.delete(e.key.toLowerCase()));listen(canvas,'blur',()=>cameraKeys.clear());
   listen(window,'blur',cancel);listen(document,'visibilitychange',()=>{if(document.hidden)cancel();});
-  listen(window,'resize',()=>{cancel();resize();});
-  document.querySelectorAll('[data-world-toggle]').forEach(toggle=>listen(toggle,'click',()=>setMode(mode==='room'?'garden':'room')));
+  listen(window,'resize',()=>{cancel();resize();if(gesture?.lastPointer)dragTo(gesture.lastPointer);});
+  const toggle=document.querySelector('[data-world-toggle]');if(toggle)listen(toggle,'click',()=>setMode(mode==='room'?'garden':'room'));
   const grabButton=document.querySelector('[data-grab]');if(grabButton)listen(grabButton,'click',()=>{canvas.focus();keyboardGrab();});
   function update(dt,time){
+    carry.update(dt);carry.feedback(mode==='garden'&&gesture?.kind==='lift'?gesture.actor:null);
     if(disposed)return;chooseWalk(time);const emotion=temper.get(time);elastic.step(dt,reduced.matches);
     if(elastic.impact&&mode==='room'){
       kickAge=0;kickStrength=Math.min(1,Math.hypot(...elastic.recoil)/1.05);
@@ -304,10 +334,11 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
       }
       if(changed||elastic.active||kickAge<1||Math.abs(leanX)+Math.abs(leanZ)>.0001||emotion!==lastRenderEmotion)renderer.shadowMap.needsUpdate=true;
     }else{
-      const held=gesture?.kind==='lift';pet.rotation.x=0;
+      const held=heroCarry.held;pet.rotation.x=0;
       if(held||flight.active){walker.stop([pet.position.x,pet.position.z]);requested.set(Infinity,Infinity);}
       if(held){pet.rotation.z=T.MathUtils.lerp(pet.rotation.z,T.MathUtils.clamp(-(pet.position.x-(gesture.origin?.x??pet.position.x))*.025,-.07,.07),1-Math.exp(-dt*10));}
-      if(flight.active){const hit=flight.step(dt,height,walkable);if(hit>.4)impactSpeed+=Math.min(4,hit*.48);pet.position.fromArray(flight.position);pet.rotation.z+=flight.velocity[0]*dt*.12;target.set(pet.position.x,0,pet.position.z);}
+      if(heroCarry.impact>.4)impactSpeed+=Math.min(4,heroCarry.impact*.48);
+      if(flight.active){pet.rotation.z+=flight.velocity[0]*dt*.12;target.set(pet.position.x,0,pet.position.z);}
       else if(!held){
         if(target.x!==requested.x||target.z!==requested.y){
           const goal=walker.go([pet.position.x,pet.position.z],[target.x,target.z],pet.rotation.y);
@@ -352,6 +383,7 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   let actorPrevious=null;cameraKeys.clear();
   function resolveActors(actors){
     if(mode!=='garden'){actorPrevious=null;cameraKeys.clear();return;}
+    if(heroCarry.busy){actorPrevious=pet.position.clone();return;}
     const desired=pet.position.clone(),start=actorPrevious||desired.clone(),position=start.clone();
     const steps=Math.max(1,Math.ceil(start.distanceTo(desired)/.14));let touched=false;
     const clear=p=>Math.abs(p.x)<=10&&Math.abs(p.z)<=7&&walkable(p.x,p.z);
@@ -379,11 +411,12 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
   const project=p=>{const v=p.clone().project(currentCamera());return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};};
   function diagnostics(){
     pet.updateMatrixWorld(true);
-    return {mode,cameraControl:{roomZoom,roomZoomTarget,projection:currentCamera().isOrthographicCamera?'orthographic':'perspective',yaw,elevation,focus:cameraFocus.toArray(),keys:[...cameraKeys]},lifeAction,roomLife:{rug:currentPetState.room?.rug||'peach',outfit:currentPetState.appearance?.outfit||'none',foodEffect:currentPetState.room?.foodEffect?.kind||'none',pending:pendingRoomChoice?.value||null},recoilFeedback:{age:kickAge,strength:kickStrength,scale:pet.scale.toArray()},navigation:{active:walker.active,speed:walker.speed,path:walker.path.map(p=>[...p]),target:[target.x,target.z]},lean:{x:pet.rotation.x,z:pet.rotation.z},reboundFlash:pop.visible,wandering,idleRemaining:Math.max(0,idleUntil-now()),emotion:temper.get(now()),tugs:temper.tugs.length,held:gesture?.kind||null,deformation:soft.deformation,pull:[...elastic.position],flight:{active:flight.active,velocity:[...flight.velocity]},pet:{x:pet.position.x,y:pet.position.y,z:pet.position.z},petPoints:[[0,1.3,1.3],[-1.1,1.2,1.0],[0,2.25,.65]].map(p=>project(pet.localToWorld(new T.Vector3(...p)))),targets:currentTargets().filter(visible).map(o=>({...project(o.userData.asset?o.localToWorld(o.geometry.boundingBox.getCenter(new T.Vector3())):o.getWorldPosition(new T.Vector3())),asset:o.userData.asset||null,kind:o===door||room.targets.slice(0,4).includes(o)?'door':'action',action:o.userData.lifeChoice||null}))};
+    return {mode,grip:gesture?.grip?{phase:gesture.grip.phase,ceiling:gesture.grip.ceiling,liftScreen:project(new T.Vector3(gesture.grip.point.x,gesture.grip.ceiling,gesture.grip.point.z)),point:carry.gripPoint(gesture.actor,gesture.grip).toArray(),screen:project(carry.gripPoint(gesture.actor,gesture.grip)),target:gesture.grip.point.toArray()}:null,carry:carry.diagnostics().map(a=>({...a,screen:project(new T.Vector3(a.position[0],a.position[1]+(a.hero?.42:.35),a.position[2]))})),cameraControl:{roomZoom,roomZoomTarget,projection:currentCamera().isOrthographicCamera?'orthographic':'perspective',yaw,elevation,focus:cameraFocus.toArray(),keys:[...cameraKeys]},lifeAction,roomLife:{rug:currentPetState.room?.rug||'peach',outfit:currentPetState.appearance?.outfit||'none',foodEffect:currentPetState.room?.foodEffect?.kind||'none',pending:pendingRoomChoice?.value||null},recoilFeedback:{age:kickAge,strength:kickStrength,scale:pet.scale.toArray()},navigation:{active:walker.active,speed:walker.speed,path:walker.path.map(p=>[...p]),target:[target.x,target.z]},lean:{x:pet.rotation.x,z:pet.rotation.z},reboundFlash:pop.visible,wandering,idleRemaining:Math.max(0,idleUntil-now()),emotion:temper.get(now()),tugs:temper.tugs.length,held:gesture?.kind||null,deformation:soft.deformation,pull:[...elastic.position],flight:{active:flight.active,velocity:[...flight.velocity]},pet:{x:pet.position.x,y:pet.position.y,z:pet.position.z},petPoints:[[0,1.3,1.3],[-1.1,1.2,1.0],[0,2.25,.65]].map(p=>project(pet.localToWorld(new T.Vector3(...p)))),targets:currentTargets().filter(visible).map(o=>({...project(o.userData.asset?o.localToWorld(o.geometry.boundingBox.getCenter(new T.Vector3())):o.getWorldPosition(new T.Vector3())),asset:o.userData.asset||null,kind:o===door||room.targets.slice(0,4).includes(o)?'door':'action',action:o.userData.lifeChoice||null}))};
   }
   setMode('garden');
   return {get held(){return gesture?.kind||null;},control(key){activity();handleKey({key,code:key,preventDefault(){}});},cameraControl(action){
     activity();
+    if(gesture?.grip)return;
     if(action==='reset'){roomZoomTarget=0;indoorYaw=yaw=0;zoom=1;elevation=Math.atan(.7);cameraFocus.set(0,.2,0);return;}
     if(action==='left'||action==='right'){const delta=action==='left'?-.2:.2;if(mode==='room')indoorYaw+=delta;else yaw+=delta;return;}
     if(mode==='room'){if(action==='near'||action==='far')changeRoomZoom(action==='near'?.25:-.25);else status.textContent='小屋支持拉近、拉远和转动小球，归位恢复全景。';return;}
@@ -391,5 +424,5 @@ export function createPetExperience({renderer,scene,camera,pet,door,land,hits,ta
     if(action==='near'||action==='far')zoom=T.MathUtils.clamp(zoom+(action==='near'?-.08:.08),.8,1.35);
     if(action==='pan-left'||action==='pan-right')cameraFocus.x=T.MathUtils.clamp(cameraFocus.x+(action==='pan-left'?-.5:.5),-8,8);
     if(action==='forward'||action==='back')cameraFocus.z=T.MathUtils.clamp(cameraFocus.z+(action==='forward'?-.5:.5),-6,6);
-  },update,diagnostics,resize,cancel,room,resolveActors,setRoomState,setLifeContext(value){lifeContext=value;},get pullSound(){return {held:mode==='room'&&elastic.held,strength:Math.min(1,Math.hypot(...elastic.position)/1.3),impact:mode==='room'&&elastic.impact,impactStrength:kickStrength};},get idle(){return !gesture&&!flight.active&&!elastic.active;},get moving(){return mode==='garden'?walker.speed>.08:wandering;},get scene(){return mode==='room'?room.scene:scene;},get camera(){return currentCamera();},get mode(){return mode;},dispose(){disposed=true;cancel();listeners.forEach(fn=>fn());const gs=new Set(),ms=new Set();room.scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(g=>g.dispose());ms.forEach(m=>{m.map?.dispose();m.dispose();});}};
+  },update,syncGrip,diagnostics,resize,cancel,room,resolveActors,setRoomState,setLifeContext(value){lifeContext=value;},get pullSound(){return {held:mode==='room'&&elastic.held,strength:Math.min(1,Math.hypot(...elastic.position)/1.3),impact:mode==='room'&&elastic.impact,impactStrength:kickStrength};},get idle(){return !gesture&&!flight.active&&!elastic.active;},get moving(){return mode==='garden'?walker.speed>.08:wandering;},get scene(){return mode==='room'?room.scene:scene;},get camera(){return currentCamera();},get mode(){return mode;},dispose(){disposed=true;cancel();listeners.forEach(fn=>fn());carry.dispose();const gs=new Set(),ms=new Set();room.scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(g=>g.dispose());ms.forEach(m=>{m.map?.dispose();m.dispose();});}};
 }
