@@ -15,7 +15,7 @@ export function createDayNight({scene,sun,ambient,room,vegetation,water,clouds,g
   const dials=[];
   function announce(){status.textContent=stops[Math.round(phase)%5].name+' · '+(paused?'时间已暂停':'昼夜缓缓流转')+'。点击钟面或按 T 切换时刻，点击钟旁圆钮或按 P 暂停。';}
   function next(){travel=(Math.floor(phase+travel+.001)+1)-phase;if(reduced.matches){phase=(phase+travel)%5;travel=0;}renderer.shadowMap.needsUpdate=true;announce();}
-  function toggle(){paused=!paused;const button=document.querySelector('[data-time-pause]');button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'继续昼夜（P）':'暂停昼夜（P）';announce();}
+  function toggle(){paused=!paused;const button=document.querySelector('[data-time-pause]');if(button){button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'继续昼夜（P）':'暂停昼夜（P）';}announce();}
   function clock(parent,position,outdoor=false){
     const group=new T.Group();group.position.set(...position);if(outdoor)group.rotation.x=-.65;parent.add(group);
     const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
@@ -23,15 +23,15 @@ export function createDayNight({scene,sun,ambient,room,vegetation,water,clouds,g
     const labels=['晨','昼','暮','蓝','夜'];ctx.font='bold 42px sans-serif';
     for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2;ctx.fillStyle=['#be9179','#8c9d77','#b8805e','#7784a3','#5a6883'][i];ctx.fillText(labels[i],256+Math.cos(a)*174,256+Math.sin(a)*174);}
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-    const face=new T.Mesh(new T.CircleGeometry(.36,40),new T.MeshStandardMaterial({map:tex,roughness:1}));group.add(face);face.userData.activate=next;
+    const face=new T.Mesh(new T.CircleGeometry(.36,40),new T.MeshStandardMaterial({map:tex,roughness:1}));group.add(face);face.userData.activate=next;face.userData.hoverHint='切换时刻';
     const rim=new T.Mesh(new T.TorusGeometry(.38,.045,8,40),new T.MeshStandardMaterial({color:'#987555',roughness:1}));group.add(rim);
     const pivot=new T.Group();pivot.position.z=.025;group.add(pivot);
     const hand=new T.Mesh(new T.BoxGeometry(.025,.25,.018),new T.MeshBasicMaterial({color:'#755949'}));hand.position.y=.105;pivot.add(hand);
-    const button=new T.Mesh(new T.SphereGeometry(.085,12,8),new T.MeshStandardMaterial({color:'#d9b781',emissive:'#d9a568',emissiveIntensity:.15,roughness:1}));button.position.set(.52,0,0);group.add(button);button.userData.activate=toggle;
+    const button=new T.Mesh(new T.SphereGeometry(.085,12,8),new T.MeshStandardMaterial({color:'#d9b781',emissive:'#d9a568',emissiveIntensity:.15,roughness:1}));button.position.set(.52,0,0);group.add(button);button.userData.activate=toggle;button.userData.hoverHint='暂停或恢复昼夜';
     const stem=new T.Mesh(new T.BoxGeometry(.15,.018,.018),rim.material);stem.position.x=.43;group.add(stem);
     dials.push({pivot,button});return [face,button];
   }
-  room.targets.push(...clock(room.scene,[.05,3.2,-2.3]));
+  const indoorDial=clock(room.scene,[.05,3.2,-2.3]);if(room.scene.userData.referenceRebuild)indoorDial[0].parent.visible=false;room.targets.push(...indoorDial);
   hits.push(...clock(scene,[1.95,1.15,2.65],true));
   const pedestal=new T.Mesh(new T.CylinderGeometry(.27,.38,.72,20),new T.MeshStandardMaterial({color:'#babba3',roughness:1}));pedestal.position.set(1.95,.36,2.75);scene.add(pedestal);
 
@@ -62,7 +62,7 @@ export function createDayNight({scene,sun,ambient,room,vegetation,water,clouds,g
   }
   function key(e){if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key.toLowerCase()==='t'){e.preventDefault();next();}if(e.key.toLowerCase()==='p'){e.preventDefault();toggle();}}
   renderer.domElement.addEventListener('keydown',key);
-  const nextButton=document.querySelector('[data-time-next]'),pauseButton=document.querySelector('[data-time-pause]');nextButton.addEventListener('click',next);pauseButton.addEventListener('click',toggle);
+  const nextButton=document.querySelector('[data-time-next]'),pauseButton=document.querySelector('[data-time-pause]');nextButton?.addEventListener('click',next);pauseButton?.addEventListener('click',toggle);
   update(0,0);
-  return {update,diagnostics:()=>({phase,name:stops[Math.round(phase)%5].name,paused,transitioning:travel>0}),dispose(){renderer.domElement.removeEventListener('keydown',key);nextButton.removeEventListener('click',next);pauseButton.removeEventListener('click',toggle);}};
+  return {update,diagnostics:()=>({phase,name:stops[Math.round(phase)%5].name,paused,transitioning:travel>0}),dispose(){renderer.domElement.removeEventListener('keydown',key);nextButton?.removeEventListener('click',next);pauseButton?.removeEventListener('click',toggle);}};
 }

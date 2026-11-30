@@ -7,9 +7,10 @@
     const buttons = Array.from(group.querySelectorAll("button[data-filter]"));
     const validFilters = new Set(buttons.map((button) => button.dataset.filter));
 
+    const queryKey = group.dataset.queryKey || (targetName === "works" ? "filter" : null);
     const filterFromUrl = () => {
-      if (targetName !== "works") return "all";
-      const requested = new URLSearchParams(window.location.search).get("filter") || "all";
+      if (!queryKey) return "all";
+      const requested = new URLSearchParams(window.location.search).get(queryKey) || "all";
       return validFilters.has(requested) ? requested : "all";
     };
 
@@ -24,12 +25,12 @@
         item.hidden = !matches;
         if (matches) visible += 1;
       });
-      if (status) status.textContent = `已显示 ${visible} 项`;
+      if (status) status.textContent = !visible && targetName === "practice" ? "该分类的案例正在整理中。" : `已显示 ${visible} 项`;
 
-      if (options.updateUrl && targetName === "works") {
+      if (options.updateUrl && queryKey) {
         const url = new URL(window.location.href);
-        if (safeFilter === "all") url.searchParams.delete("filter");
-        else url.searchParams.set("filter", safeFilter);
+        if (safeFilter === "all") url.searchParams.delete(queryKey);
+        else url.searchParams.set(queryKey, safeFilter);
         url.hash = "";
         window.history.pushState({ filter: safeFilter }, "", url);
       }
@@ -42,7 +43,7 @@
       applyFilter(button.dataset.filter, { updateUrl: true });
     });
 
-    if (targetName === "works") {
+    if (queryKey) {
       window.addEventListener("popstate", () => applyFilter(filterFromUrl()));
     }
     applyFilter(filterFromUrl());

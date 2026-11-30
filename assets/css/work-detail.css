@@ -1,0 +1,92 @@
+.case-study .case-intro {padding-block:clamp(2rem,5vw,4rem) 0}
+.case-intro h1 {font-size:var(--font-size-2xl);line-height:1.05;overflow-wrap:anywhere;margin-block:.4em .25em}
+.case-intro .lede {max-width:var(--reading-width)}
+.case-facts {display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-8);padding-block:var(--space-4);margin-block:var(--space-6);border-block:1px solid var(--color-border)}
+.case-facts dt,.case-study figcaption {font-size:var(--font-size-sm);color:var(--color-muted)}
+.case-facts dd {margin:0}
+.case-cover {margin:var(--space-6) auto 0}
+.case-study .case-cover img {display:block;width:auto;height:auto;max-width:100%;max-height:72vh;margin:auto;border-radius:var(--radius-lg)}
+.case-study .section {padding-block:clamp(1.5rem,4vw,3rem)}
+.case-study .project-panel {max-width:none;width:100%;margin:0}
+.case-study .project-panel > p {max-width:var(--reading-width);line-height:1.8}
+.case-study .project-panel > h2 {margin-block:var(--space-8) var(--space-3)}
+.case-study .project-panel > h2:first-child {margin-top:0}
+.case-study .project-gallery,.case-study .project-video {width:100%;margin-block:var(--space-4) var(--space-8)}
+.case-study :is(.project-gallery,.farworld-icon-sheets) img {display:block;width:100%;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain;background:transparent}
+.case-study .farworld-interface-gallery figure:first-child {grid-column:1/-1}
+.case-study .farworld-icon-library {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+.case-study .farworld-icon-category {padding:var(--space-3);min-width:0}
+.case-study .farworld-icon-sheets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.case-study .farworld-icon-sheets figure {margin:0;min-width:0}
+.case-study .case-zoom {display:block;width:100%;border:0;background:transparent;padding:0;cursor:zoom-in}
+@media(max-width:600px) {
+  .case-study .project-gallery,.case-study .farworld-icon-library {grid-template-columns:1fr}
+}
+.case-study .farworld-icon-sheets .case-zoom {aspect-ratio:25/19}
+.case-study .farworld-icon-category > header {grid-template-columns:1fr;gap:var(--space-2)}
+
+.case-study .case-module {
+  padding-block:clamp(1.25rem,3vw,2.5rem);
+  border-top:1px solid var(--color-border);
+}
+.case-study .case-module > h2 {margin:0 0 var(--space-3)}
+.case-study .case-module > p {max-width:var(--reading-width);line-height:1.8}
+.case-study .case-module > :last-child {margin-bottom:0}
+.case-study .case-module > .project-note {padding-top:0;border-top:0}
+.case-study.inline-case {margin-top:var(--space-5)}
+.case-study.inline-case > .case-cover {margin-block-end:clamp(2rem, 4vw, 3.5rem)}
+.case-study.inline-case .case-cover img {width:100%;max-height:none}
+.case-study.inline-case .case-module > h3 {font-size:var(--font-size-lg);margin:0 0 var(--space-3)}
+.case-study.inline-case .farworld-icon-sheets .zoom-image {aspect-ratio:25/19}
+
+.case-study [data-project-panel="farworld"] .case-module {
+  border:0;
+  padding-block:0;
+  margin-block-end:clamp(3rem,5vw,4rem);
+}
+.case-study [data-project-panel="farworld"] .case-module > p {margin-block:0 20px}
+.case-study [data-project-panel="farworld"] .project-gallery {gap:18px;margin-block:20px 0}
+.case-study [data-project-panel="farworld"] .farworld-contribution {
+  padding:var(--space-4);
+  border-inline-start:3px solid var(--color-accent);
+  background:var(--color-surface-solid);
+}
+.case-study [data-project-panel="farworld"] figure:has(img[src$="achievement-stats.jpg"]) {grid-column:1/-1}
+.farworld-overview {max-width:100%;margin:20px auto var(--space-8)}
+.farworld-overview img,.farworld-samples img {display:block;width:100%;height:auto;border-radius:var(--radius-sm)}
+.farworld-overview .case-zoom {aspect-ratio:16/9}
+.farworld-samples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-block:20px}
+.farworld-samples figure {margin:0;min-width:0}
+.farworld-samples .case-zoom {aspect-ratio:25/19}
+.farworld-all-icons {padding-block:var(--space-3);border-block:1px solid var(--color-border)}
+.farworld-all-icons summary {cursor:pointer;font-weight:700}
+@media(max-width:600px) {.farworld-samples {grid-template-columns:1fr}}
+.case-study.inline-case .case-module {border:0;padding:0;margin-block:0 clamp(3rem,5vw,4rem)}
+.case-study.inline-case .farworld-overview .zoom-image {aspect-ratio:16/9}
+.case-study.inline-case .farworld-samples .zoom-image {aspect-ratio:25/19}
+.case-study.inline-case .farworld-contribution {padding:var(--space-4);border-inline-start:3px solid var(--color-accent);background:var(--color-surface-solid)}
+.case-study.inline-case figure:has(img[src$="achievement-stats.jpg"]) {grid-column:1/-1}
+.case-study.inline-case .farworld-icon-sheets .zoom-image {min-height:44px}
+
+.case-study.inline-case > .case-module:last-child {margin-block-end:0}
+#farworld-folder > .work-folder-body-inner {padding-block-end:var(--space-4)}
+#farworld-folder > .work-folder-body-inner > .button:last-child {margin-block:var(--space-4) 0}
+
+.archive-case-collection .case-cover {max-width:min(100%,58rem)}
+.archive-case-collection .case-cover img {width:auto;max-height:min(72vh,46rem)}
+.archive-case-collection .case-module:last-child {margin-block-end:0}
+.archive-case-collection .archive-single-image {grid-template-columns:1fr}
+.archive-case-collection .archive-single-image > figure {width:min(100%,52rem);margin-inline:auto}
+.archive-project-video {width:min(100%,58rem);margin:0 auto}
+.archive-project-video iframe {display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
+
+.case-study .project-gallery.character-pairs {grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:860px) {
+  .case-study .project-gallery.character-pairs {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.case-study .project-gallery.mech-media {grid-template-columns:repeat(3,minmax(0,1fr))}
+.mech-media video {display:block;width:100%;height:auto;border-radius:var(--radius-sm)}
+@media (max-width:720px) {
+  .case-study .project-gallery.mech-media {grid-template-columns:1fr}
+}

@@ -1,10 +1,11 @@
+import {mergeVertices} from '../vendor/three/package/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from '../vendor/three/package/build/three.module.js';
 import {GLTFLoader} from '../vendor/three/package/examples/jsm/loaders/GLTFLoader.js';
 import {createPetSkin} from './pet-skin.js?v=softblack3';
 import {JellyMotion} from './pet-jelly.mjs';
 
 const directory=new URL('../models/manor/',import.meta.url);
-export async function loadManorAssets(loading){
+export async function loadManorAssets(progress){
   const response=await fetch(new URL('manifest.json',directory));
   if(!response.ok)throw new Error('模型清单读取失败');
   const manifest=await response.json(),entries=Object.entries(manifest.models),templates=new Map(),used=new Set(),placed=[],materialCache=new Map(),sourceTextures=new Set();
@@ -30,7 +31,12 @@ export async function loadManorAssets(loading){
         parts.push({geometry,material,role:o.userData.manorRole,sourceObject:o.userData.sourceObject});o.geometry.dispose();
       });
       if(!parts.length)throw new Error(name+' 没有可显示的网格');
-      templates.set(name,parts);loaded++;if(loading)loading.textContent=`正在迎接庄园的新伙伴… ${loaded}/${entries.length}`;
+      templates.set(name,parts);
+      loaded++;
+      if(progress){
+        progress.max=entries.length;
+        progress.value=loaded;
+      }
     }
   }));
   for(const source of materialCache.keys())source.dispose();
@@ -56,7 +62,7 @@ export async function loadManorAssets(loading){
     const skin=createPetSkin(),eyes=new T.MeshBasicMaterial({color:'#fff5df',toneMapped:false,fog:false});
     for(const p of templates.get('Qball')){if(!p.role)throw new Error('Qball 部位缺少标记');
       // Unique mutable geometry is required by the existing local pull solver.
-      const o=new T.Mesh(p.geometry.clone(),p.role.startsWith('eye')?eyes:skin);o.userData.role=p.role;o.userData.sourceObject=p.sourceObject;o.castShadow=!p.role.startsWith('eye');o.receiveShadow=true;root.add(o);
+      let geometry=p.geometry.clone();if(!p.role.startsWith('eye')){geometry.deleteAttribute('normal');geometry.deleteAttribute('uv');const smooth=mergeVertices(geometry,1e-4);geometry.dispose();geometry=smooth;geometry.computeVertexNormals();}const o=new T.Mesh(geometry,p.role.startsWith('eye')?eyes:skin);o.userData.role=p.role;o.userData.sourceObject=p.sourceObject;o.castShadow=!p.role.startsWith('eye');o.receiveShadow=true;root.add(o);
     }return root;
   }
   function update(dt,time,mode,reduced){let moving=false;

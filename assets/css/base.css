@@ -134,3 +134,11 @@ a, button { -webkit-tap-highlight-color: transparent; }
     transition-duration: .01ms !important;
   }
 }
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+:where(img) { max-inline-size: 100%; }
+
+figure:has(img) > figcaption { text-align: center; }

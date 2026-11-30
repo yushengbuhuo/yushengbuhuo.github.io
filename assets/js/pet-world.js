@@ -1,20 +1,18 @@
-import {mountWorldControls} from './pet-world-controls.js';
 import * as T from '../vendor/three/package/build/three.module.js';
-import {createGardenDetails} from './pet-garden-details.js';
-import {loadManorAssets} from './pet-assets.js';
-import {createPetExperience} from './pet-experience.js?v=roomlife3';
-import {painted,createFinish,archGeometry} from './pet-art.js';
-import {createVegetation} from './pet-vegetation.js';
-import {createDayNight} from './pet-daynight.js';
-import {createWildlife} from './pet-wildlife.js';
-import {createSoundscape} from './pet-soundscape.js';
-import {createStyleSystem} from './pet-style.js';
-import {createDebugPanel} from './pet-debug.js';
-let experience,daynight,wildlife,soundscape,artStyles,debugPanel,flockBell,flockBellAge=10;
+import {createGardenDetails} from './pet-garden-details.js?v=reference16';
+import {loadManorAssets} from './pet-assets.js?v=manor-progress';
+import {createPetExperience} from './pet-experience.js?v=manor-hints';
+import {painted,createFinish,archGeometry} from './pet-art.js?v=reference16';
+import {createVegetation} from './pet-vegetation.js?v=reference16';
+import {createDayNight} from './pet-daynight.js?v=manor-hints';
+import {createWildlife} from './pet-wildlife.js?v=reference16';
+import {createSoundscape} from './pet-soundscape.js?v=manor-hints';
+import {createStyleSystem} from './pet-style.js?v=reference16';
+let experience,daynight,wildlife,soundscape,artStyles;
 
 const host=document.querySelector('#world'),status=document.querySelector('#status');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:700px)').matches;
-const assetKit=await loadManorAssets(document.querySelector('#loading'));
+const assetKit=await loadManorAssets(document.querySelector('#loading-progress'));
 const jellyInput=document.querySelector('#art-jelly');jellyInput.value=assetKit.strength;
 const onJelly=()=>{assetKit.setStrength(jellyInput.value);renderer.shadowMap.needsUpdate=true;};jellyInput.addEventListener('input',onJelly);
 let renderer;
@@ -96,7 +94,6 @@ const trees=[[-7,-4,1.3],[-8,3,.95],[.5,-7,1],[7,-6,1.1],[11,0,.85],[-12,-10,1.2
 const garden=createGardenDetails(scene,height,assetKit);
 const vegetation=createVegetation({scene,wind,height,trees,mobile,sun,ambient,localLights:garden.lights});
 const count=vegetation.grassCount,leafCount=vegetation.leafCount;
-const flowers=new T.InstancedMesh(sphere,mat('#fff0c1'),90);for(let i=0;i<90;i++){dummy.position.set(-7+rand()*6,.3,1+rand()*6);dummy.scale.set(.08,.06,.08);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);}scene.add(flowers);
 const pet=assetKit.createHero();scene.add(pet);pet.scale.setScalar(.33);
 let state=window.PetStorage.load().state,lastAction=-10,actionTime=-10,action='';
 const target=new T.Vector3(0,0,1),ray=new T.Raycaster(),pointer=new T.Vector2(),hits=[];
@@ -115,20 +112,12 @@ function roomChoice(event){
   return state;
 }
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>perform(b.dataset.action)));
-pond.userData.activate=()=>perform('clean');hits.push(pond);
-const bowl=mesh(new T.TorusGeometry(.35,.09,8,20),cream,-2,.15,2.7);bowl.rotation.x=-Math.PI/2;bowl.userData.activate=()=>perform('feed');hits.push(bowl);
+pond.userData.hoverHint='帮小球清洁';pond.userData.activate=()=>perform('clean');hits.push(pond);
 const motes=new T.InstancedMesh(sphere,new T.MeshBasicMaterial({color:'#f9dc9a'}),12);scene.add(motes);motes.visible=false;
-const food=mat('#c88955');for(let i=0;i<5;i++)mesh(sphere,food,-2+(rand()-.5)*.3,.16,2.7+(rand()-.5)*.3,.09);
-const ball=mesh(sphere,mat('#d8a077'),1,.3,4.6,.27);ball.userData.activate=()=>perform('play');hits.push(ball);
-door.userData.activate=()=>perform('sleep');hits.push(door);
 
 const propObstacles=[...garden.obstacles];
 for(const [name,x,z,scale,yaw,radius] of [
  ['Manor_HandWaterPump_01',-.05,-2.6,1.15,-.35,.38],
- ['Manor_HayBale_01',-6.5,4.65,1.2,.2,.65],
- ['Manor_LogPile_01',-6.8,-1.65,1.2,.4,.6],
- ['Manor_Pumpkin_01',-7,5.5,.62,.7,.3],
- ['Manor_Pumpkin_01',-6.2,5.7,.45,-.4,.23],
  ['Manor_Birdhouse_01',8.7,-4.4,1.65,-.4,.4],
  ['Manor_WoodenSignpost_01',1.3,-3,1.35,-.2,.32]
 ]){
@@ -140,7 +129,7 @@ hits.push(...garden.targets);
 // A separate desktop cottage keeps the original room entrance available.
 const desktopCottage=new T.Group();scene.add(desktopCottage);
 desktopCottage.position.set(1.1,height(1.1,-5.4),-5.4);
-function cottagePart(g,m,x,y,z,sx=1,sy=sx,sz=sx){const o=mesh(g,m,x,y,z,sx,sy,sz,desktopCottage);o.castShadow=true;o.userData.activate=()=>document.dispatchEvent(new Event('desktop-house-open'));hits.push(o);return o;}
+function cottagePart(g,m,x,y,z,sx=1,sy=sx,sz=sx){const o=mesh(g,m,x,y,z,sx,sy,sz,desktopCottage);o.castShadow=true;return o;}
 cottagePart(box,cream,0,.7,0,1.6,1.4,1.25);
 const cottageRoofMaterial=mat('#ac7867');
 for(const side of [-1,1]){const panel=cottagePart(box,cottageRoofMaterial,side*.47,1.6,0,1.12,.12,1.65);panel.rotation.z=-side*.55;}
@@ -151,10 +140,9 @@ cottagePart(box,stone,0,.035,.94,1.05,.07,.56);
 function walkable(x,z){return Math.hypot((x-5.3)/3.9,(z-1.5)/2.9)>1&&Math.hypot((x+3.7)/2.5,(z+3.6)/2)>1&&!(Math.abs(x-1.1)<1.15&&Math.abs(z+5.4)<1)&&trees.every(([tx,tz])=>Math.hypot(x-tx,z-tz)>.8)&&propObstacles.every(p=>Math.hypot(x-p.x,z-p.z)>p.r);}
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();experience?.resize();}addEventListener('resize',resize);resize();
 let frame=0,last=0,time=0,slow=0,frames=0,total=0,renderedFrames=0;const offset=new T.Vector3();
-function tick(ms){frame=requestAnimationFrame(tick);if(ms-last<1000/(mobile?30:60)-1)return;const debugStart=debugPanel.beginFrame();const elapsed=(ms-last)/1000,dt=Math.min(elapsed,.05);last=ms;time+=dt;wind.value=reduced.matches?0:time;waterMat.uniforms.time.value=reduced.matches?0:time;
+function tick(ms){frame=requestAnimationFrame(tick);if(ms-last<1000/(mobile?30:60)-1)return;const elapsed=(ms-last)/1000,dt=Math.min(elapsed,.05);last=ms;time+=dt;wind.value=reduced.matches?0:time;waterMat.uniforms.time.value=reduced.matches?0:time;
 daynight.update(dt,time);
 artStyles.update();
-flockBellAge+=dt;if(flockBell)flockBell.rotation.z=reduced.matches?0:Math.sin(flockBellAge*15)*Math.exp(-flockBellAge*4)*.3;
 const phase=daynight.diagnostics().phase;wildlife.update(dt,time,phase,pet,experience.mode,reduced.matches);
 if(assetKit.update(dt,time,experience.mode,reduced.matches))renderer.shadowMap.needsUpdate=true;
 experience.setLifeContext({phase,bird:wildlife.bird,firefly:garden.lights[4].position});
@@ -162,18 +150,16 @@ experience.update(dt,ms/1000);experience.resolveActors(wildlife.colliders());sou
 for(const event of wildlife.audioEvents())soundscape.emit(event.kind,event.position);
 if(experience.mode==="garden")vegetation.update(camera,scene.fog);
 const active=ms/1000-actionTime<1.2;
-ball.position.y=.3+(active&&action==='play'&&!reduced.matches?Math.abs(Math.sin(time*5))*.4:0);
 motes.visible=active&&experience.mode==='garden';for(let i=0;active&&i<12;i++){const a=i/12*Math.PI*2,phase=(ms/1000-actionTime)/1.2;dummy.position.set(pet.position.x+Math.cos(a)*(.5+phase*.3),pet.position.y+.9+phase*.8,pet.position.z+Math.sin(a)*(.5+phase*.3));dummy.scale.setScalar(.035*(1-phase));dummy.updateMatrix();motes.setMatrixAt(i,dummy.matrix);}if(active)motes.instanceMatrix.needsUpdate=true;
 ripples.forEach((r,i)=>{const p=reduced.matches?i/3:(time*.2+i/3)%1;r.scale.setScalar(.4+p*1.3);r.material.opacity=(1-p)*.25;});
 renderer.info.reset();finish.render(experience.scene,experience.camera,experience.mode==='room',pet);renderedFrames++;
-debugPanel.endFrame(ms,debugStart);
 // A one-off shader compile or paused tab must not permanently reduce clarity.
 // Sustained 30 FPS still exceeds the threshold and keeps the existing fallback.
 total+=Math.min(elapsed,.05);frames++;if(frames===180){if(total/frames>.027&&!mobile&&slow<2){slow++;vegetation.reduce();finish.reduce();renderer.setPixelRatio(Math.max(.85,renderer.getPixelRatio()-.25));}frames=0;total=0;}}
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);if(!document.hidden){last=performance.now();frame=requestAnimationFrame(tick);}});
 const settle=setInterval(()=>{state=window.PetStorage.settle(state);window.PetStorage.save(state);experience?.setRoomState(state);},60000);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frame);const el=document.querySelector('#loading');el.hidden=false;el.innerHTML='<p>庭院暂时休息了，请刷新页面重新进入。</p><a href="index.html">返回首页</a>';});
-addEventListener('pagehide',e=>{if(e.persisted)return;cancelAnimationFrame(frame);clearInterval(settle);debugPanel?.dispose();artStyles?.dispose();soundscape?.dispose();daynight?.dispose();experience?.dispose();assetKit.dispose();jellyInput.removeEventListener('input',onJelly);finish.dispose();vegetation.dispose();const gs=new Set(),ms=new Set();scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(g=>g.dispose());ms.forEach(m=>{m.map?.dispose();m.dispose();});renderer.dispose();});
+addEventListener('pagehide',e=>{if(e.persisted)return;cancelAnimationFrame(frame);clearInterval(settle);artStyles?.dispose();soundscape?.dispose();daynight?.dispose();experience?.dispose();assetKit.dispose();jellyInput.removeEventListener('input',onJelly);finish.dispose();vegetation.dispose();const gs=new Set(),ms=new Set();scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(g=>g.dispose());ms.forEach(m=>{m.map?.dispose();m.dispose();});renderer.dispose();});
 // Merge static opaque props by material and shadow policy.
 const batches=new Map();
 for(const o of [...scene.children]){
@@ -192,17 +178,11 @@ if(!window.PetStorage.save(state))status.textContent+=' 本次进度未能保存
 daynight=createDayNight({scene,sun,ambient,room:experience.room,vegetation,water:waterMat,clouds:cloudMat,garden,windowMaterial,renderer,hits,status,reduced});
 wildlife=createWildlife({scene,height,walkable,mobile,renderer,assetKit,hits,status});
 soundscape=createSoundscape({canvas,scene,room:experience.room,hits,status});
-function summonFlock(){const result=wildlife.flock.invite();flockBellAge=0;soundscape.emit('bell',{x:-5.7,z:5.5});status.textContent=result==='arriving'?'牧羊人和羊群已经在路上，稍等一会儿。':result==='grazing'?'羊群已经在草地上吃草啦。':result==='leaving'?'牧羊人正带羊群前往另一侧，等它们走远后再邀请吧。':'铃声传向远方，牧羊人会带着羊群沿小路走来。';}
-const summonBrass=mat('#c9aa69');flockBell=mesh(new T.CylinderGeometry(.11,.23,.34,20),summonBrass,-5.7,1.52,5.5);flockBell.userData.activate=summonFlock;hits.push(flockBell);
-mesh(new T.TorusGeometry(.09,.022,6,16),wood,-5.7,1.8,5.5);mesh(sphere,summonBrass,-5.7,1.31,5.5,.06);
-const summonButton=document.querySelector('[data-flock-call]');summonButton.addEventListener('click',summonFlock);
+function summonFlock(){const result=wildlife.flock.invite();soundscape.emit('bell',{x:-5.7,z:5.5});status.textContent=result==='arriving'?'牧羊人和羊群已经在路上，稍等一会儿。':result==='grazing'?'羊群已经在草地上吃草啦。':result==='leaving'?'牧羊人正带羊群前往另一侧，等它们走远后再邀请吧。':'铃声传向远方，牧羊人会带着羊群沿小路走来。';}
 function summonKey(e){if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='h'){e.preventDefault();summonFlock();}}canvas.addEventListener('keydown',summonKey);
-addEventListener('pagehide',e=>{if(!e.persisted){summonButton.removeEventListener('click',summonFlock);canvas.removeEventListener('keydown',summonKey);}});
 // Refresh moving sunlight at a bounded rate; leaf sway stays inexpensive.
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
-mountWorldControls(experience);
 artStyles=createStyleSystem({renderer,finish,scenes:[scene,experience.room.scene],ambient,sun,room:experience.room,water:waterMat,status});
-debugPanel=createDebugPanel({renderer,targetFps:mobile?30:60,readScene:()=>({mode:experience.mode,style:artStyles.diagnostics(),vegetation:experience.mode==='garden'?vegetation.diagnostics():null})});
 document.querySelector('#loading').hidden=true;frame=requestAnimationFrame(tick);
 
-export function getWorldDiagnostics(){return {assets:assetKit.diagnostics(),debug:debugPanel.diagnostics(),artStyle:artStyles.diagnostics(),wildlife:wildlife.diagnostics(),sound:soundscape.diagnostics(),daynight:daynight.diagnostics(),renderedFrames,vegetation:vegetation.diagnostics(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio(),grassInstances:count,leafInstances:leafCount,state:{name:state.name,satiety:state.satiety,mood:state.mood},reducedMotion:reduced.matches,...experience.diagnostics()};}
+export function getWorldDiagnostics(){return {assets:assetKit.diagnostics(),artStyle:artStyles.diagnostics(),wildlife:wildlife.diagnostics(),sound:soundscape.diagnostics(),daynight:daynight.diagnostics(),renderedFrames,vegetation:vegetation.diagnostics(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio(),grassInstances:count,leafInstances:leafCount,state:{name:state.name,satiety:state.satiety,mood:state.mood},reducedMotion:reduced.matches,...experience.diagnostics()};}

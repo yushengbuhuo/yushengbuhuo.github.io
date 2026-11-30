@@ -15,7 +15,7 @@
     let timer = 0;
     let pointerStart = null;
     let inView = false;
-    let manuallyPaused = false;
+    let manuallyPaused = true;
     let interactionPaused = false;
 
     slider.classList.add("gallery-stage");
@@ -24,8 +24,8 @@
     const pause = document.createElement("button");
     pause.type = "button";
     pause.className = "gallery-play-toggle";
-    pause.setAttribute("aria-label", "暂停自动播放");
-    pause.textContent = "Ⅱ";
+    pause.setAttribute("aria-label", "开启自动播放");
+    pause.textContent = "▶";
     next?.insertAdjacentElement("afterend", pause);
 
     const canAutoplay = () => (

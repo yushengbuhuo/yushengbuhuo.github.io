@@ -43,3 +43,136 @@ canvas:focus-visible{outline:3px solid var(--color-accent);outline-offset:-3px}
 #desktop-house .house-return{width:100%;margin-top:var(--space-3);background:transparent}.house-feedback:empty{display:none}
 #desktop-house :focus-visible{outline:3px solid var(--color-accent);outline-offset:3px}
 @media(max-width:390px){.world-top{gap:var(--space-1)}.world-top-actions{gap:var(--space-1)}.world-top a,.world-top button{padding:var(--space-2);font-size:var(--font-size-xs)}#desktop-house{padding:var(--space-5)}}
+
+@media(max-width:700px){.world-top-actions{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 82px)}.art-controls,.debug-panel{top:116px}.debug-panel[open]{top:166px}}
+
+.world-top a {
+  gap: var(--space-2);
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+}
+.art-controls {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  top: calc(max(var(--space-3), env(safe-area-inset-top)) + 52px);
+}
+.art-controls[open] { width: min(20rem, calc(100% - 24px)); }
+.art-controls > summary,
+.outline-controls > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 600;
+}
+.art-controls summary::-webkit-details-marker { display: none; }
+.outline-controls > summary::after { content: "＋"; color: var(--color-muted); }
+.outline-controls[open] > summary::after { content: "−"; }
+.art-controls[open] > summary { border-bottom: 1px solid var(--color-border); border-radius: 0; }
+.art-control-body {
+  padding: var(--space-3);
+  max-height: max(0px, calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  gap: var(--space-2);
+}
+.art-control-body input[type="range"] { display: block; min-height: 26px; margin: 0; }
+.art-control-body .outline-controls {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+.art-control-body .outline-controls > summary { min-height: 44px !important; }
+
+.world-top a,
+.art-controls > summary {
+  justify-content: center;
+  min-width: 7rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+.world-top a {
+  background: color-mix(in srgb, var(--color-bg) 82%, #cba376);
+  box-shadow: 0 2px 0 var(--color-border), var(--shadow-soft);
+}
+.art-controls > summary { background: color-mix(in srgb, var(--color-sage-soft) 65%, var(--color-sage)); }
+.art-controls > summary:hover,
+.art-controls[open] > summary {
+  background: color-mix(in srgb, var(--color-sage-soft) 52%, var(--color-sage));
+}
+.art-controls:not([open]) { box-shadow: 0 2px 0 var(--color-sage), var(--shadow-soft); }
+
+.manor-loading-art {
+  display: block;
+  width: clamp(7rem, 22vw, 13rem);
+  margin-inline: auto;
+}
+.manor-loading-art img { display: block; width: 100%; height: auto; }
+
+#loading-progress {
+  display: block;
+  width: clamp(7rem, 22vw, 13rem);
+  height: .6rem;
+  margin: var(--space-3) auto 0;
+  accent-color: var(--color-sage);
+}
+
+.manor-signs {
+  position: absolute;
+  top: 0;
+  left: max(8px, env(safe-area-inset-left));
+  width: clamp(160px, 18vw, 232px);
+  aspect-ratio: 1086 / 1448;
+  background: url("../images/pet/manor-signs.png") center / contain no-repeat;
+}
+.manor-disclosure > .manor-sign::-webkit-details-marker { display: none; }
+.world-ui .manor-sign {
+  position: absolute;
+  left: 6%;
+  width: 81%;
+  height: 20%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: #43240e;
+  font-weight: 700;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.manor-exit { top: 27%; }
+.manor-help { top: 51%; }
+.manor-settings { top: 76%; }
+.world-ui .manor-sign:is(:hover, :focus-visible),
+.manor-disclosure[open] > .manor-sign { background: #fff4d72e; }
+.manor-menu-panel {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 100%;
+  width: min(20rem, calc(100vw - 100% - 20px));
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
+  box-shadow: var(--shadow-soft);
+  pointer-events: auto;
+}
+.manor-help-body p { margin: 0; }
+.manor-help-body p + p { margin-top: 8px; }
+
+.manor-hover-hint {
+  position: fixed;
+  z-index: 3;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #28231fe8;
+  color: #fff8e9;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}

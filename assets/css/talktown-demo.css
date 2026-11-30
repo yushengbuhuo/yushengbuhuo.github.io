@@ -1,0 +1,3 @@
+.talktown-demo { margin-block: 1.75rem; }
+.talktown-demo h2, .talktown-demo p { margin-block: .65rem; }
+.talktown-demo [aria-disabled="true"] { cursor: default; opacity: .65; }

@@ -149,3 +149,10 @@ powershell -ExecutionPolicy Bypass -File tests/site-integrity.ps1
 ## V2 候选（本版未实现）
 
 小球换装与房间装饰、文章彩蛋与小球币、更多动作、PWA、云端同步、访客留言、CMS、OSS 图片托管、自定义域名、国内节点与可关闭的合规访问统计。建议先观察真实使用情况，再决定优先级。
+
+### 本地可视化编辑
+
+运行 `python tools/visual-preview.py`，打开 `http://127.0.0.1:8014/index.html`。
+本地预览中的每个页面右下角都有「页面编辑」。打开面板后点选页面元素。
+通过「上一级」可以选中图文容器。把「拖到同级模块前」拖到同级目标上可调整顺序。
+「保存」将配置写入项目的 `tools/visual-edits.json`。本地预览重新启动后仍会加载已保存的内容。「导出」下载 JSON，供后续同步到源码。

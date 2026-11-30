@@ -136,7 +136,7 @@ export function createStyleSystem({renderer,finish,scenes,ambient,sun,room,water
     renderer.shadowMap.needsUpdate=true;
   }
   let saved;try{saved=localStorage.getItem('manor-art-style');}catch{}
-  select(new URLSearchParams(location.search).get('style')||saved||'lowpoly',false);
+  select(new URLSearchParams(location.search).get('style')||(new URLSearchParams(location.search).get('v')==='reference16'?'original':saved)||'lowpoly',false);
   try{const savedGlow=localStorage.getItem('manor-art-glow');if(savedGlow!==null&&Number.isFinite(Number(savedGlow)))glow.value=String(T.MathUtils.clamp(Number(savedGlow),0,1));}catch{}
   const onSelect=()=>select(selector.value),onDetail=()=>{artUniforms.manorDetail.value=Number(detail.value);finish.setDetail?.(Number(detail.value));},onDof=()=>finish.setFocusBlur?.(dof.checked),onGlow=()=>{finish.setGlow(Number(glow.value));try{localStorage.setItem('manor-art-glow',glow.value);}catch{}};
   selector.addEventListener('change',onSelect);detail.addEventListener('input',onDetail);dof.addEventListener('change',onDof);glow.addEventListener('input',onGlow);onDetail();onDof();onGlow();

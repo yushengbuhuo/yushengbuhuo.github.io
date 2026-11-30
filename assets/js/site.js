@@ -972,3 +972,26 @@
       : "这里住着一只小球。它的进度会保存在这台设备里。";
   }
 })();
+
+document.querySelectorAll("[data-copy-email]").forEach(button => {
+  const status = button.nextElementSibling;
+  let timer;
+  button.addEventListener("click", async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyEmail);
+      status.textContent = "邮箱已复制";
+    } catch {
+      status.textContent = "复制失败";
+    }
+    timer = setTimeout(() => { status.textContent = ""; }, 2200);
+  });
+});
+
+if (location.protocol === "file:") {
+  // Local files cannot load the manor's JavaScript modules directly.
+  const preview = "http://127.0.0.1:8765/pet.html";
+  document.querySelectorAll('a[href="pet.html"]').forEach(link => {
+    link.href = preview;
+  });
+}

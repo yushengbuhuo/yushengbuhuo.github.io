@@ -1,4 +1,6 @@
 window.SITE_CONFIG = {
+  talktownDemoUrl: "",
+  talktownLocalDemoUrl: "http://127.0.0.1:3182/talktown",
   desktopPet: {
     purchaseUrl: "",
     downloadUrl: "",
@@ -9,6 +11,7 @@ window.SITE_CONFIG = {
   roleLine: "游戏设计 · UI / 交互 · 3D 视觉 · 内容运营",
   intro: "在玩法、信息、视觉与内容之间建立清楚、可识别的体验。",
   email: "",
+  resume: "",
   github: "",
   bilibili: "",
   jike: "",

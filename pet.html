@@ -3,20 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>小球的小屋与庄园｜Yuki</title>
+  <title>小球庄园｜Yuki</title>
   <meta name="description" content="在暖暖的小屋里揉揉小球，推开门，到有风的庄园里玩耍。">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/pet-world.css">
+  <link rel="stylesheet" href="assets/css/pet-world.css?v=manor-hints">
 </head>
 <body>
   <main id="world">
     <h1 class="accessible">小球的小屋与庄园</h1>
     <aside class="world-ui" aria-label="场景操作">
-      <div class="world-top"><a href="index.html">离开小屋</a><div class="world-top-actions"><button data-desktop-house aria-haspopup="dialog">⌂ 桌面小屋</button><button id="guide-open" aria-expanded="false" aria-controls="world-guide">玩法提示</button></div></div>
-      <details class="art-controls" open>
-        <summary>画面风格</summary>
-        <div class="art-control-body">
+      <div class="manor-signs">
+      <a class="manor-sign manor-exit" href="index.html">离开庄园</a>
+      <details class="manor-disclosure" name="manor-menu">
+        <summary class="manor-sign manor-help">交互说明</summary>
+        <div class="manor-menu-panel manor-help-body">
+          <p>在庄园里陪小球散步，看看周围的风景。</p>
+          <p>点地面走走，点小球摸摸它，拖动画面环顾四周。</p>
+        </div>
+      </details>
+      <details class="manor-disclosure" name="manor-menu">
+        <summary class="manor-sign manor-settings">画面设置</summary>
+        <div class="art-control-body manor-menu-panel">
           <label for="art-style">选择风格</label>
           <select id="art-style">
             <option value="lowpoly">LowPoly＋克制手绘</option>
@@ -29,12 +37,12 @@
           <p id="art-style-note" aria-live="polite"></p>
           <label for="art-detail">材质笔触强度</label>
           <input id="art-detail" type="range" min="0" max="1.5" step="0.05" value="1">
-          <label for="art-glow">暖光辉光 · 拉到零关闭</label>
+          <label for="art-glow">暖光辉光</label>
           <input id="art-glow" type="range" min="0" max="1" step="0.05" value="0.35">
-          <label for="art-jelly">Q 弹程度 · 拉到零关闭</label>
+          <label for="art-jelly">小球弹性</label>
           <input id="art-jelly" type="range" min="0" max="1.5" step="0.05" value="1">
           <label class="art-check"><input id="art-dof" type="checkbox">景深虚化</label>
-          <details class="outline-controls" open>
+          <details class="outline-controls">
             <summary>描边调节</summary>
             <div class="outline-body">
               <label class="art-check"><input id="art-outline-enabled" type="checkbox" checked>近景笔触描边</label>
@@ -51,74 +59,24 @@
           </details>
         </div>
       </details>
-      <details id="debug-panel" class="debug-panel">
-        <summary>Debug · 性能</summary>
-        <div class="debug-body">
-          <dl aria-label="实时运行数据"></dl>
-          <p>每 0.5 秒刷新。CPU 耗时不含 GPU 执行与等待；收起面板停止采样。</p>
-        </div>
-      </details>
-      <section id="world-guide" class="world-guide" aria-labelledby="guide-title" hidden>
-        <h2 id="guide-title">慢慢来，小球在等你</h2>
-        <p>摸摸小球，或推门去庄园。这里没有任务，随时可以停下来。</p>
-        <ul>
-          <li>散步与摸摸：点击草地让小球散步，轻点小球陪它互动。</li>
-          <li>吃点东西：点击庭院里的食盆，或在“随手操作 → 陪小球玩”中选择“喂食”。</li>
-          <li>洗洗脸：点击池塘，或在“陪小球玩”中选择“清洁”。</li>
-          <li>一起玩：点击草地上的小球玩具，或在“陪小球玩”中选择“玩耍”。</li>
-          <li>树下休息：让小球散步到树下，再在“陪小球玩”中选择“休息”。</li>
-          <li>摇铃唤羊：点击庭院里的铃铛，或点“摇铃唤羊”，邀请牧羊人和羊群来到庄园。</li>
-          <li>逗逗动物：轻点猫、狗、兔子和小鸟，看它们软软地回弹。“画面风格”里可以调节 Q 弹程度。</li>
-          <li>回小屋：点击大屋的房门，或点“回小屋”。离开试玩可点左上角“离开小屋”。</li>
-          <li>带小球回家：点击庭院里的桌面小屋，或右上角“桌面小屋”，查看购买、下载和打开 APP 的入口。</li>
-          <li>环境声与时刻：听风声，换一片天，也能暂停昼夜。</li>
-          <li>拖动空白处转动镜头；庄园滚轮缩放，也可用下方镜头按钮。</li>
-          <li>拖住小球再松手；也可点“抓取”，用方向按钮调整后释放。</li>
-        </ul>
-        <details class="keyboard-help"><summary>键盘操作</summary><p class="world-hint">先点场景或用 Tab 聚焦场景：H 唤羊 · M 声音 · T 时刻 · P 暂停 · E 出入 · G 抓取 · 方向键调整 · 空格释放 · Esc 取消。庄园 WASD 平移，Home 归位。</p></details>
-        <button id="guide-close">知道了，去玩吧</button>
-      </section>
-      <details class="world-controls" id="world-controls">
-        <summary>随手操作</summary>
-        <div class="world-control-body">
-          <div class="world-grid">
-            <button data-world-toggle>去庄园</button>
-            <button data-flock-call>摇铃唤羊（H）</button>
-            <button data-sound-toggle aria-pressed="false">环境声（M）</button>
-            <button data-time-next>切换时刻（T）</button>
-            <button data-time-pause aria-pressed="false">暂停昼夜（P）</button>
-            <button data-grab>抓取小球（G）</button>
-          </div>
-          <fieldset><legend>小球 · 抓取后调整位置</legend><div class="world-grid four">
-            <button data-input="ArrowLeft" aria-label="小球向左">←</button><button data-input="ArrowUp" aria-label="小球向前或向上">↑</button><button data-input="ArrowDown" aria-label="小球向后或向下">↓</button><button data-input="ArrowRight" aria-label="小球向右">→</button>
-            <button data-input="PageUp">抬高</button><button data-input="PageDown">放低</button><button data-input="Space">释放</button><button data-input="Escape">取消</button>
-          </div></fieldset>
-          <details id="camera-controls"><summary>镜头 · 转动、平移与缩放</summary><fieldset><legend class="accessible">镜头操作</legend><div class="world-grid four">
-            <button data-camera="left">左转</button><button data-camera="right">右转</button><button data-camera="up">俯视</button><button data-camera="down">平视</button>
-            <button data-camera="near">拉近</button><button data-camera="far">拉远</button><button data-camera="reset">归位</button><button data-camera="forward">前移</button>
-            <button data-camera="pan-left">左移</button><button data-camera="pan-right">右移</button><button data-camera="back">后移</button>
-          </div></fieldset></details>
-          <details><summary>陪小球玩</summary><div class="world-grid"><button data-action="feed">喂食</button><button data-action="pet">摸摸</button><button data-action="play">玩耍</button><button data-action="sleep">休息</button><button data-action="clean">清洁</button></div></details>
-        </div>
-      </details>
-    </aside>
+      </div>
+      </aside>
     <p class="world-status" id="status" role="status"></p>
   </main>
-  <div id="loading"><p>小屋里亮起了一盏灯……</p><noscript>开启 JavaScript 后可以进入小屋。<a href="index.html">返回首页</a></noscript></div>
-  <dialog id="desktop-house" aria-labelledby="desktop-house-title" aria-describedby="desktop-house-intro">
-    <button class="house-close" aria-label="关闭桌面小屋" autofocus>×</button>
-    <div class="house-illustration" aria-hidden="true">⌂</div>
-    <p class="house-eyebrow">从庭院，到你的桌面</p>
-    <h2 id="desktop-house-title">给小球一个桌面上的家</h2>
-    <p id="desktop-house-intro">在这里和小球玩一会儿。喜欢这份陪伴，就把它带到你的桌面。</p>
-    <section class="house-choice"><h3>第一次带小球回家</h3><p>了解桌面版，购买后下载安装。</p><div class="house-actions"><a data-desktop-link="purchaseUrl">购买桌面版</a><a data-desktop-link="downloadUrl">下载安装</a></div><p class="house-pending" data-commerce-pending hidden>桌面版的购买与下载入口即将开放。现在可以继续在庭院试玩。</p></section>
-    <section class="house-choice"><h3>已经安装好了？</h3><p>打开电脑上的小球，继续陪伴。</p><a data-desktop-link="launchUrl">打开桌面 APP</a><p class="house-pending" data-launch-pending hidden>桌面 APP 的打开入口即将开放。</p></section>
-    <p class="house-feedback" role="status" id="house-feedback"></p>
-    <button class="house-return">继续在庭院玩</button>
-  </dialog>
+  <div id="loading" role="status"><picture class="manor-loading-art"><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/pet/manor-loading.png"><img src="assets/images/pet/manor-loading.webp" width="512" height="512" alt="" fetchpriority="high"></picture><progress id="loading-progress" aria-label="庄园加载进度"></progress><noscript>开启 JavaScript 后可以进入庄园。<a href="index.html">返回首页</a></noscript></div>
+  
   <script src="assets/js/site-config.js"></script>
-  <script src="assets/js/desktop-house.js"></script>
   <script src="assets/js/pet-storage.js"></script>
-  <script type="module" src="assets/js/pet-world-entry.js?v=artstyles1"></script>
+  <script>
+    if (location.protocol === "file:") {
+      document.querySelector("#loading").innerHTML =
+        '<p>请通过本地网站预览打开小球庄园。</p><a href="http://127.0.0.1:8765/pet.html">打开本地庄园预览</a>';
+    } else {
+      const entry = document.createElement("script");
+      entry.type = "module";
+      entry.src = "assets/js/pet-world-entry.js?v=manor-hints";
+      document.body.append(entry);
+    }
+  </script>
 </body>
 </html>

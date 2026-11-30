@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/package/build/three.module.js';
-import {stylizeMaterial} from './pet-style.js';
+import {stylizeMaterial} from './pet-style.js?v=reference16';
 
 const maps=new Map();
 export function paintTexture(kind='plaster'){
@@ -68,15 +68,15 @@ export function createFinish(renderer){
   let glow=.35,glowQuality=1,bloomActive=false,outlineActive=false;
   const focalPoint=new T.Vector3();
   const outline={enabled:true,width:1.6,strength:.7,brush:.6,scale:1};
-  const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{contourMap:{value:contourTarget.texture},outlineActive:{value:0},outlineEnabled:{value:1},outlineWidth:{value:1.6},outlineStrength:{value:.7},outlineBrush:{value:.6},outlineScale:{value:1},pixelRatio:{value:1},inverseProjection:{value:new T.Matrix4()},viewWorld:{value:new T.Matrix4()},bloomMap:{value:bloomA.texture},glowStrength:{value:0},artStyle:{value:1},artDetail:{value:1},focusBlur:{value:0},depthMap:{value:target.depthTexture},near:{value:.1},far:{value:100},focus:{value:20},focusWidth:{value:4},blurRadius:{value:7},image:{value:target.texture},texel:{value:new T.Vector2()},indoor:{value:1}},
+  const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{contourMap:{value:contourTarget.texture},outlineActive:{value:0},outlineEnabled:{value:1},outlineWidth:{value:1.6},outlineStrength:{value:.7},outlineBrush:{value:.6},outlineScale:{value:1},pixelRatio:{value:1},inverseProjection:{value:new T.Matrix4()},viewWorld:{value:new T.Matrix4()},bloomMap:{value:bloomA.texture},glowStrength:{value:0},artStyle:{value:1},artDetail:{value:1},focusBlur:{value:0},depthMap:{value:target.depthTexture},near:{value:.1},far:{value:100},focus:{value:20},focusWidth:{value:4},blurRadius:{value:7},image:{value:target.texture},texel:{value:new T.Vector2()},indoor:{value:1},orthographic:{value:0}},
     vertexShader:screenVertex,
     fragmentShader:`
-      uniform sampler2D image;uniform sampler2D depthMap;uniform float near;uniform float far;uniform float focus;uniform float focusWidth;uniform float blurRadius;uniform vec2 texel;uniform float indoor;varying vec2 vUv;
+      uniform sampler2D image;uniform sampler2D depthMap;uniform float near;uniform float far;uniform float focus;uniform float focusWidth;uniform float blurRadius;uniform vec2 texel;uniform float indoor;uniform float orthographic;varying vec2 vUv;
       uniform float artStyle;uniform float artDetail;uniform float focusBlur;uniform sampler2D bloomMap;uniform float glowStrength;
       uniform sampler2D contourMap;uniform float outlineActive;
       float grain(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       // Keep the existing distant contour's nearest-depth appearance intact.
-      float distanceAt(vec2 uv){vec2 p=(floor(uv/texel)+.5)*texel;float d=texture2D(depthMap,p).x;return near*far/(far-d*(far-near));}
+      float distanceAt(vec2 uv){vec2 p=(floor(uv/texel)+.5)*texel;float d=texture2D(depthMap,p).x;return mix(near*far/(far-d*(far-near)),near+d*(far-near),orthographic);}
       float coc(float d){return smoothstep(focusWidth,focusWidth*3.5,abs(d-focus));}
       float contourAt(vec2 uv){return texture2D(contourMap,clamp(uv,vec2(0.),vec2(1.))).r;}
       float filteredContour(){
@@ -139,11 +139,11 @@ export function createFinish(renderer){
         #include <colorspace_fragment>
       }`});
   const contourMaterial=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:material.uniforms,vertexShader:screenVertex,fragmentShader:`
-    uniform sampler2D image;uniform sampler2D depthMap;uniform vec2 texel;uniform float near;uniform float far;
+    uniform sampler2D image;uniform sampler2D depthMap;uniform vec2 texel;uniform float near;uniform float far;uniform float orthographic;
     uniform float outlineWidth;uniform float outlineStrength;uniform float outlineBrush;uniform float outlineScale;uniform float pixelRatio;uniform mat4 inverseProjection;uniform mat4 viewWorld;varying vec2 vUv;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-    float depthAt(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(0.),vec2(1.))).x;return near*far/(far-d*(far-near));}
+    float depthAt(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(0.),vec2(1.))).x;return mix(near*far/(far-d*(far-near)),near+d*(far-near),orthographic);}
     // Integer depth textures are not portably linearly filterable. Blend two
     // nearest taps in view space for continuous fractional brush widths.
     float axialDepth(vec2 axis,float radius){
@@ -178,7 +178,7 @@ export function createFinish(renderer){
   return {supported:true,hdr,setStyle(value){material.uniforms.artStyle.value=value;},setDetail(value){material.uniforms.artDetail.value=value;},setFocusBlur(value){material.uniforms.focusBlur.value=value?1:0;},setGlow(value){glow=T.MathUtils.clamp(value,0,1);},setOutline(value){Object.assign(outline,value);for(const [key,v] of Object.entries(outline))material.uniforms['outline'+key[0].toUpperCase()+key.slice(1)].value=key==='enabled'?(v?1:0):v;},reduce(){glowQuality=Math.max(.55,glowQuality-.2);},diagnostics:()=>({hdr,bloomActive,glow,outline:{...outline,antialias:'mask',maskSize:outlineActive?[contourTarget.width,contourTarget.height]:[0,0],extraPasses:outlineActive?1:0},quality:glowQuality,bloomSize:bloomActive?[bloomA.width,bloomA.height]:[0,0],bloomPasses:bloomActive?3:0}),render(world,view,indoor,subject){renderer.getDrawingBufferSize(size);if(target.width!==size.x||target.height!==size.y){target.setSize(size.x,size.y);material.uniforms.texel.value.set(1/size.x,1/size.y);}
     view.updateMatrixWorld();focalPoint.copy(subject?.position||new T.Vector3());focalPoint.y+=indoor?1.2:.65;focalPoint.applyMatrix4(view.matrixWorldInverse);
     material.uniforms.inverseProjection.value.copy(view.projectionMatrixInverse);material.uniforms.viewWorld.value.copy(view.matrixWorld);material.uniforms.pixelRatio.value=renderer.getPixelRatio();
-    material.uniforms.focus.value=-focalPoint.z;material.uniforms.near.value=view.near;material.uniforms.far.value=view.far;material.uniforms.focusWidth.value=indoor?1.1:3.2;material.uniforms.blurRadius.value=(indoor?5:11)*renderer.getPixelRatio();
+    material.uniforms.focus.value=-focalPoint.z;material.uniforms.orthographic.value=view.isOrthographicCamera?1:0;material.uniforms.near.value=view.near;material.uniforms.far.value=view.far;material.uniforms.focusWidth.value=indoor?1.1:3.2;material.uniforms.blurRadius.value=(indoor?5:11)*renderer.getPixelRatio();
     material.uniforms.indoor.value=indoor?1:0;renderer.setRenderTarget(target);renderer.render(world,view);
     outlineActive=outline.enabled&&outline.width>.001&&outline.strength>.001&&material.uniforms.artStyle.value>.5;
     material.uniforms.outlineActive.value=outlineActive?1:0;

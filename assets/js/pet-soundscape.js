@@ -7,14 +7,14 @@ export function createSoundscape({canvas,scene,room,hits,status}){
  function bell(parent,p,targets){
   const group=new T.Group();group.position.set(...p);parent.add(group);
   const mat=new T.MeshStandardMaterial({color:'#c4aa72',roughness:.85,emissive:'#b99e60',emissiveIntensity:muted?0:.18});
-  const shape=new T.Mesh(new T.CylinderGeometry(.07,.16,.22,16),mat);group.add(shape);shape.userData.activate=toggle;shape.name='sound-bell';targets.push(shape);
+  const shape=new T.Mesh(new T.CylinderGeometry(.07,.16,.22,16),mat);group.add(shape);shape.userData.activate=toggle;shape.userData.hoverHint='切换环境声';shape.name='sound-bell';targets.push(shape);
   const clapper=new T.Mesh(new T.SphereGeometry(.045,8,6),mat);clapper.position.y=-.13;group.add(clapper);
-  const handle=new T.Mesh(new T.TorusGeometry(.065,.018,6,12),mat);handle.position.y=.17;group.add(handle);handle.userData.activate=toggle;targets.push(handle);
+  const handle=new T.Mesh(new T.TorusGeometry(.065,.018,6,12),mat);handle.position.y=.17;group.add(handle);handle.userData.activate=toggle;handle.userData.hoverHint='切换环境声';targets.push(handle);
   buttons.push(mat);
  }
- bell(room.scene,[1.1,3.2,-2.35],room.targets);bell(scene,[-.25,.82,4.65],hits);
+ bell(room.scene,[1.1,3.2,-2.35],room.targets);if(room.scene.userData.referenceRebuild)room.targets.filter(o=>o.name==='sound-bell').forEach(o=>o.parent.visible=false);bell(scene,[-.25,.82,4.65],hits);
  const button=document.querySelector('[data-sound-toggle]');
- function reflect(){for(const m of buttons)m.emissiveIntensity=muted?0:.18;button.setAttribute('aria-pressed',String(muted));button.textContent=muted?'开启环境声（M）':'关闭环境声（M）';}
+ function reflect(){for(const m of buttons)m.emissiveIntensity=muted?0:.18;if(button){button.setAttribute('aria-pressed',String(muted));button.textContent=muted?'开启环境声（M）':'关闭环境声（M）';}}
  function init(){
   if(ctx||disposed)return;
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
@@ -84,6 +84,6 @@ export function createSoundscape({canvas,scene,room,hits,status}){
  }
  function key(e){if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'){e.preventDefault();toggle();}}
  function visibility(){if(!ctx)return;if(document.hidden){stopStretch();ctx.suspend().catch(()=>{});}else if(!muted)ctx.resume().catch(()=>{});}
- canvas.addEventListener('pointerdown',gesture);canvas.addEventListener('keydown',gesture);canvas.addEventListener('keydown',key);button.addEventListener('click',toggle);document.addEventListener('visibilitychange',visibility);reflect();
- return {update,emit,pull,diagnostics:()=>({muted,state:ctx?.state||'waiting-for-interaction',stretchActive:!!stretchVoice,recoilCount}),dispose(){disposed=true;stopStretch();canvas.removeEventListener('pointerdown',gesture);canvas.removeEventListener('keydown',gesture);canvas.removeEventListener('keydown',key);button.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);nodes.forEach(n=>n.disconnect());ctx?.close().catch(()=>{});}};
+ canvas.addEventListener('pointerdown',gesture);canvas.addEventListener('keydown',gesture);canvas.addEventListener('keydown',key);button?.addEventListener('click',toggle);document.addEventListener('visibilitychange',visibility);reflect();
+ return {update,emit,pull,diagnostics:()=>({muted,state:ctx?.state||'waiting-for-interaction',stretchActive:!!stretchVoice,recoilCount}),dispose(){disposed=true;stopStretch();canvas.removeEventListener('pointerdown',gesture);canvas.removeEventListener('keydown',gesture);canvas.removeEventListener('keydown',key);button?.removeEventListener('click',toggle);document.removeEventListener('visibilitychange',visibility);nodes.forEach(n=>n.disconnect());ctx?.close().catch(()=>{});}};
 }
