@@ -23,6 +23,8 @@ jobs:
           mkdir _site
           cp -- *.html favicon.svg robots.txt sitemap.xml site.webmanifest .nojekyll _site/
           cp -R -- assets works _site/
+          cat media-source/manor-pv.part-01 media-source/manor-pv.part-02 > _site/assets/manor/pv.mp4
+          echo '5484d3873cb9437c14c561def5d831aaf4cdd3a3e93a6dad4c6dc6f2ebf9b23b  _site/assets/manor/pv.mp4' | sha256sum --check
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

@@ -18,3 +18,6 @@ assets/images/works/exec-*.png
 /assets/images/FARWORLDBEACON/
 /assets/images/ambient-current.svg
 /assets/images/og-placeholder.svg
+
+# Local copy of the original PV, reconstructed from media-source on deployment.
+/assets/manor/pv.mp4
